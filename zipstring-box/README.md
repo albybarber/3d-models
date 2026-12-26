@@ -11,9 +11,9 @@ Sized for a Prusa CORE One (250 x 220 mm bed), PETG, 0.2 mm layers, no supports.
 
 | Plate | Time | Filament |
 |---|---|---|
-| `coreone_1_base.3mf` | 9 h 28 min | 220 g |
-| `coreone_2_lid.3mf` | 5 h 10 min | 127 g |
-| `coreone_3_latches.3mf` | 36 min | 9 g |
+| `coreone_1_base.3mf` | 5 h 8 min | 220 g |
+| `coreone_2_lid.3mf` | 3 h 7 min | 127 g |
+| `coreone_3_latches.3mf` | 33 min | 9 g |
 
 Print the latches first and check their click before the big parts.
 
