@@ -7,6 +7,8 @@ A hinged 9.8 x 5 x 3.5 in case with one long bay for a ZipString Aracna and thre
 ## Print
 Sized for a Prusa CORE One (250 x 220 mm bed), PETG, 0.2 mm layers, no supports. The base and lid leave only about 0.5 mm of bed at each end, so center them and turn off brim and skirt.
 
+`zipstring_box_all_plates.3mf` has all three plates in one PrusaSlicer project, each on its own bed (PrusaSlicer 2.9 or later).
+
 | Plate | Time | Filament |
 |---|---|---|
 | `coreone_1_base.3mf` | 9 h 28 min | 220 g |
