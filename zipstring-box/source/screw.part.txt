@@ -1,0 +1,17 @@
+partdown 3
+part "M3 socket head screw" {
+  param length = 18 mm in 6..20 mm "Length"
+  material "304 stainless"
+  color "#b9bdc1"
+  bought
+  designation "ISO 4762 M3 x {length:mm}"
+  sketch head_plan on xy { head = circle(d: 5.5 mm) }
+  head = extrude(head_plan, 3 mm)
+  sketch shank_plan on xy { shank = circle(d: 3 mm) }
+  shank = extrude(shank_plan, length, down: true)
+  sketch socket_plan on head.top { socket = ngon(6, across: 2.5 mm) }
+  socket = cut(socket_plan, depth: 1.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+  // The nut sits past two ears and what turns between them, 14 mm in all.
+  frame nut = place(origin: [0, 0, -14 mm], z: [0, 0, -1])
+}

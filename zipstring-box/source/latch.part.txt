@@ -1,0 +1,33 @@
+partdown 3
+part "Latch" {
+  material "PETG"
+  color "#e8833a"
+  // why: printed on its side, so the click finger bends along the layers.
+  made by print(walls: 4, infill: 60)
+
+  param width = 18 mm in 14..18 mm "Latch width"
+  param tighten = 0 mm in -0.3..0.2 mm "Tighter pull (raise if the lid rattles)"
+  param click = 0.35 mm in 0.15..0.5 mm "Click strength"
+  param finger = 1 mm in 0.9..1.2 mm "Click finger thickness"
+
+  // The pivot is at the origin and the catch screws are 18 mm below it. Front is -Y.
+  // why: the thick arm carries the load, and only the thin finger over the catch screws flexes, so chunky doesn't mean stiff.
+  let jaw = -19.55 mm + tighten
+  let roof = jaw + 3.15 mm
+  let leg = -3.2 mm + finger
+  // why: a short leg and a long gentle lead-in. With a longer leg, pressing the latch shut dips the finger tip and jams it.
+  let root = -13.2 mm
+  sketch side on yz {
+    ring_shape = circle(r: 4 mm)
+    head = polygon([[-6.6 mm, -0.5 mm], [-4.6 mm, 2 mm], [-2.4 mm, 3.1 mm], [0, 0], [-1 mm, -3.8 mm], [leg, -6 mm], [leg, root], [-6.6 mm, root]])
+    click_finger = polygon([[-3.2 mm, root + 0.5 mm], [leg, root + 0.5 mm], [leg, roof + finger], [3 mm, roof + finger], [3.4 mm, roof + finger - 0.2 mm], [3.4 mm, roof - click + 0.95 mm], [1.35 mm, roof - click], [1.05 mm, roof - click], [0.4 mm, roof], [-2.4 mm, roof], [-3.2 mm, roof + 0.8 mm]])
+    arm = polygon([[-6.6 mm, root + 0.5 mm], [-3.9 mm, root + 0.5 mm], [-3.9 mm, jaw + 0.8 mm], [-3.1 mm, jaw], [0.4 mm, jaw], [0.9 mm, jaw + 0.1 mm], [1.3 mm, jaw + 0.1 mm], [3.2 mm, jaw - 0.75 mm], [3.2 mm, jaw - 3 mm], [2.2 mm, jaw - 4 mm], [-2.4 mm, jaw - 4 mm], [-4 mm, -31 mm], [-7.4 mm, -31 mm], [-6.6 mm, jaw - 4 mm]])
+    grips = circle(d: 1.2 mm, center: [-6.8 mm, -24.8 mm]) + circle(d: 1.2 mm, center: [-7 mm, -27 mm]) + circle(d: 1.2 mm, center: [-7.3 mm, -29.2 mm])
+    bore = circle(d: 2.6 mm)
+    outline = ring_shape + head + click_finger + arm - bore - grips
+  }
+  body = extrude(side, width, both: true)
+
+  frame pivot = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  frame print_bed = place(body.left, at: [0, 0])
+}

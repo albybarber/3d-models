@@ -1,0 +1,81 @@
+partdown 3
+part "Box lid" {
+  use base = part("base.part")
+  material "PETG"
+  color "#1f6f78"
+  made by print(walls: 4, infill: 20)
+
+  param top_t = 2.4 mm in 2..4 mm "Top thickness"
+  param bevel = 5 mm in 2..6 mm "Bevel around the top"
+  param web_depth = 0.6 mm in 0.3..1 mm "Depth of the web pattern"
+
+  let h = base.lid_h
+  let half_w = base.body_w / 2
+  let slope = base.wall + top_t - bevel
+
+  // The rounded lid, hollow underneath. Its rim is at z = 0.
+  sketch plan on xy { outline = rect(base.length, base.body_w, corner: 10 mm) }
+  cap = extrude(plan, h)
+  top_bevel = chamfer(edges(cap.top, cap.sides), bevel)
+  hollow = shell(open: cap.bottom, wall: base.wall, except: [[cap.top, top_t]])
+
+  // A groove for the tongue of the base, 0.25 mm wider.
+  groove = lip(cap.bottom, along: hollow, width: 1.15 mm, height: -1.8 mm)
+
+  // Ribs that meet the dividers, so strings stay in their own bin. Their ends are notched clear of the tongue.
+  sketch long_side on xz(-base.div_y + base.rib_t / -2) {
+    rib = polygon([[-base.in_x + 0.6 mm, 0.3 mm], [base.in_x - 0.6 mm, 0.3 mm], [base.in_x - 0.6 mm, 2.4 mm], [base.in_x + 0.5 mm, 2.4 mm], [base.in_x + 0.5 mm, h - bevel], [base.in_x + 0.5 mm - bevel, h - 0.8 mm], [-base.in_x - 0.5 mm + bevel, h - 0.8 mm], [-base.in_x - 0.5 mm, h - bevel], [-base.in_x - 0.5 mm, 2.4 mm], [-base.in_x + 0.6 mm, 2.4 mm]])
+  }
+  long_rib = extrude(long_side, base.rib_t)
+  sketch cross_side on yz(base.cross_a - base.rib_t / 2) {
+    rib = polygon([[base.div_y, 0.3 mm], [base.in_y - 0.6 mm, 0.3 mm], [base.in_y - 0.6 mm, 2.4 mm], [base.in_y + 0.5 mm, 2.4 mm], [base.in_y + 0.5 mm, h - bevel], [base.in_y + 0.5 mm - bevel, h - 0.8 mm], [base.div_y, h - 0.8 mm]])
+  }
+  cross_rib = extrude(cross_side, base.rib_t)
+  second_cross_rib = repeat(cross_rib, count: 2, by: [base.cross_b - base.cross_a, 0, 0])
+
+  // Hinge knuckles, beveled on the side that faces the bed.
+  sketch hinge_side on yz(base.fit_x) {
+    knuckle = circle(r: base.knuckle_r, center: [base.hinge_y, 0])
+    web = polygon([[half_w - 1 mm, 0], [base.hinge_y, 0], [base.hinge_y + base.diag, base.diag], [half_w, 2 * base.diag + base.pin_off], [half_w - 1 mm, 2 * base.diag + base.pin_off]])
+    bore = circle(d: base.pin_hole, center: [base.hinge_y, 0])
+    ear = knuckle + web - bore
+  }
+  hinge_knuckle = extrude(hinge_side, 7.4 mm, both: true)
+  hinge_left = mirror(hinge_knuckle, across: yz)
+
+  // Ears that the latches swing on.
+  sketch pivot_side on yz(base.fit_x + base.latch_in) {
+    knuckle = circle(r: base.knuckle_r, center: [base.latch_y, 9 mm])
+    web = polygon([[-half_w + 1 mm, 6 mm], [-half_w, 6 mm], [base.latch_y, 9 mm - base.knuckle_r], [base.latch_y - base.diag, 9 mm + base.diag], [-half_w, 9 mm + 2 * base.diag + base.pin_off], [-half_w + 1 mm, 9 mm + 2 * base.diag + base.pin_off]])
+    bore = circle(d: base.pin_hole, center: [base.latch_y, 9 mm])
+    ear = knuckle + web - bore
+  }
+  pivot_ear = extrude(pivot_side, base.latch_ear)
+  pivot_pair = repeat(pivot_ear, count: 2, by: [-2 * base.latch_in - base.latch_ear, 0, 0])
+  pivot_left = mirror(pivot_ear + pivot_pair, across: yz)
+
+  // A web in the corner of the lid, for a string shooter.
+  let hub = [base.length / 2 - 13 mm, half_w - 13 mm]
+  let spoke = formula(a, is: stroke([hub, [hub[0] + 74 mm * cos(a), hub[1] + 74 mm * sin(a)]], width: 1.4 mm))
+  let px = formula(r, a, is: hub[0] + r * cos(a))
+  let py = formula(r, a, is: hub[1] + r * sin(a))
+  let strand = formula(r, a, is: stroke([px(r, a), py(r, a)], arc([px(r, a + 22.5 deg), py(r, a + 22.5 deg)], through: [px(r * 0.87, a + 11.25 deg), py(r * 0.87, a + 11.25 deg)]), width: 1.4 mm))
+  sketch web_plan on cap.top {
+    spokes = spoke(180 deg) + spoke(202.5 deg) + spoke(225 deg) + spoke(247.5 deg) + spoke(270 deg)
+    ring_a = strand(18 mm, 180 deg) + strand(18 mm, 202.5 deg) + strand(18 mm, 225 deg) + strand(18 mm, 247.5 deg)
+    ring_b = strand(33 mm, 180 deg) + strand(33 mm, 202.5 deg) + strand(33 mm, 225 deg) + strand(33 mm, 247.5 deg)
+    ring_c = strand(49 mm, 180 deg) + strand(49 mm, 202.5 deg) + strand(49 mm, 225 deg) + strand(49 mm, 247.5 deg)
+    ring_d = strand(66 mm, 180 deg) + strand(66 mm, 202.5 deg) + strand(66 mm, 225 deg) + strand(66 mm, 247.5 deg)
+    web = spokes + ring_a + ring_b + ring_c + ring_d
+  }
+  web_engraving = cut(web_plan, depth: web_depth)
+
+  frame hinge = place(origin: [0, base.hinge_y, 0], z: [-1, 0, 0], x: [0, 0, 1])
+  frame pivot_r = place(origin: [base.fit_x, base.latch_y, 9 mm], z: [1, 0, 0], x: [0, 0, 1])
+  frame pivot_l = place(origin: [-base.fit_x, base.latch_y, 9 mm], z: [1, 0, 0], x: [0, 0, 1])
+  frame pivot_ro = place(origin: [base.seat_out, base.latch_y, 9 mm], z: [1, 0, 0], x: [0, 0, 1])
+  frame pivot_ri = place(origin: [base.seat_in, base.latch_y, 9 mm], z: [-1, 0, 0], x: [0, 0, 1])
+  frame pivot_lo = place(origin: [-base.seat_out, base.latch_y, 9 mm], z: [-1, 0, 0], x: [0, 0, 1])
+  frame pivot_li = place(origin: [-base.seat_in, base.latch_y, 9 mm], z: [1, 0, 0], x: [0, 0, 1])
+  frame print_bed = place(cap.top, at: [0, 0])
+}

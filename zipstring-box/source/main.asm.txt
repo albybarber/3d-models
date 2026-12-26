@@ -1,0 +1,38 @@
+partdown 3
+assembly "ZipString Aracna latching box" {
+  use base = part("base.part")
+  use lid = part("lid.part")
+  use latch_r = part("latch.part")
+  use latch_l = part("latch.part")
+  use hinge_screw_r = part("screw.part")
+  use hinge_screw_l = part("screw.part")
+  use latch_screws = part("screw.part", length: 10 mm, copies: 8)
+  use nuts = part("nut.part", copies: 2)
+
+  joint lid_hinge = revolute(base.hinge, lid.hinge, same_way: true, limit: 0..180 deg, at: 0 deg)
+  joint right_latch = revolute(lid.pivot_r, latch_r.pivot, same_way: true, limit: -110..0 deg, at: 0 deg)
+  joint left_latch = revolute(lid.pivot_l, latch_l.pivot, same_way: true, limit: -110..0 deg, at: 0 deg)
+
+  joint fix_a = fixed(base.hinge_screw_r, hinge_screw_r.seat, same_way: true)
+  joint fix_b = fixed(base.hinge_screw_l, hinge_screw_l.seat, same_way: true)
+  joint latch_screw_0 = fixed(base.catch_ro, latch_screws[0].seat, same_way: true)
+  joint latch_screw_1 = fixed(base.catch_ri, latch_screws[1].seat, same_way: true)
+  joint latch_screw_2 = fixed(base.catch_lo, latch_screws[2].seat, same_way: true)
+  joint latch_screw_3 = fixed(base.catch_li, latch_screws[3].seat, same_way: true)
+  joint latch_screw_4 = fixed(lid.pivot_ro, latch_screws[4].seat, same_way: true)
+  joint latch_screw_5 = fixed(lid.pivot_ri, latch_screws[5].seat, same_way: true)
+  joint latch_screw_6 = fixed(lid.pivot_lo, latch_screws[6].seat, same_way: true)
+  joint latch_screw_7 = fixed(lid.pivot_li, latch_screws[7].seat, same_way: true)
+  joint nut_a = fixed(hinge_screw_r.nut, nuts[0].seat, same_way: true)
+  joint nut_b = fixed(hinge_screw_l.nut, nuts[1].seat, same_way: true)
+
+  // The screws cut their own threads in the catch ears and in the latches.
+  fit catch_threads = threaded(latch_screws, base)
+  fit right_threads = threaded(latch_screws, latch_r)
+  fit left_threads = threaded(latch_screws, latch_l)
+
+  pose open = [lid_hinge: 110 deg, right_latch: 0 deg, left_latch: 0 deg]
+  check size.x <= 9.81 inch
+  check size.y <= 5.01 inch
+  check size.z <= 3.51 inch
+}

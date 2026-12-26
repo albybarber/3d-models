@@ -1,0 +1,102 @@
+partdown 3
+part "Box base" {
+  material "PETG"
+  color "#1f6f78"
+  made by print(walls: 4, infill: 20)
+
+  // why: the user wants 10 x 5 x 3.5 inch outside, hinges and latches included. 9.8 inch is the longest that lies flat on their 250 mm bed.
+  param length = 9.8 inch in 9..9.8 inch "Overall length"
+  param width = 5 inch in 4.6..6 inch "Overall width with hinges and latches"
+  param height = 3.5 inch in 3..5 inch "Overall height"
+  param lid_h = 27 mm in 25..40 mm "Lid height"
+  // rough: the toy measures about 2.6 inch across its strap in the photo, not confirmed.
+  param bay = 67.5 mm in 55..75 mm "ZipString bay width"
+  param wall = 2.2 mm in 2..3 mm "Wall thickness"
+  param floor_t = 2.4 mm in 2..4 mm "Floor thickness"
+  param rib_t = 1.6 mm in 1.2..3 mm "Divider thickness"
+  param small_w = 74.5 mm in 50..90 mm "Small bin length"
+  param medium_w = 80.5 mm in 50..90 mm "Medium bin length"
+  param fit_x = 75 mm in 50..90 mm "Hinges and latches, from the middle"
+
+  // Pin centers stand 4.3 mm off the walls, so 4 mm knuckles clear them.
+  let pin_off = 4.3 mm
+  let knuckle_r = 4 mm
+  let pin_hole = 3.4 mm
+  let ear_t = 3 mm
+  let ear_in = 4 mm
+  // Each latch is 18 mm wide, between ears that take an M3 x 10 screw from both sides.
+  let latch_in = 9.4 mm
+  let latch_ear = 4.5 mm
+  let tap_hole = 2.6 mm
+  let front_out = 11.7 mm
+  let back_out = pin_off + knuckle_r
+  let body_w = width - front_out - back_out
+  let rim_z = height - lid_h
+  let in_x = length / 2 - wall
+  let in_y = body_w / 2 - wall
+  let div_y = -in_y + bay + rib_t / 2
+  let cross_a = -in_x + small_w + rib_t / 2
+  let cross_b = cross_a + rib_t + medium_w
+  let hinge_y = body_w / 2 + pin_off
+  let latch_y = -body_w / 2 - pin_off
+  let catch_z = rim_z - 9 mm
+  let diag = knuckle_r * 0.7071
+
+  // The rounded tray.
+  sketch plan on xy { outline = rect(length, body_w, corner: 10 mm) }
+  tray = extrude(plan, rim_z)
+  foot_bevel = chamfer(edges(tray.bottom, tray.sides), 2 mm)
+  hollow = shell(open: tray.top, wall: wall, except: [[tray.bottom, floor_t]])
+
+  // A tongue on the rim that keeps the lid lined up and dust out.
+  tongue = lip(tray.top, along: hollow, width: 0.9 mm, height: 1.5 mm)
+
+  // The dividers from the sketch: a long bay in front and three bins behind.
+  sketch divider_plan on xy(floor_t - 0.4 mm) {
+    long_wall = rect(2 * in_x + 1 mm, rib_t, center: [0, div_y])
+    cross = repeat(rect(rib_t, in_y - div_y + 0.5 mm, center: [0, (in_y + div_y + 0.5 mm) / 2]), at: [[cross_a, 0], [cross_b, 0]])
+  }
+  dividers = extrude(divider_plan, rim_z - floor_t + 0.1 mm)
+
+  // S, M and L in the bin floors.
+  sketch letters on xy(floor_t) {
+    s = text("S", height: 14 mm, font: bold, at: [(-in_x + cross_a) / 2, (div_y + in_y) / 2 - 7 mm], align: center)
+    m = text("M", height: 14 mm, font: bold, at: [(cross_a + cross_b) / 2, (div_y + in_y) / 2 - 7 mm], align: center)
+    l = text("L", height: 14 mm, font: bold, at: [(cross_b + in_x) / 2, (div_y + in_y) / 2 - 7 mm], align: center)
+  }
+  bin_letters = cut(letters, depth: 0.6 mm)
+
+  // Hinge ears, with 45 degree undersides so they print without supports.
+  sketch hinge_side on yz(fit_x + ear_in) {
+    knuckle = circle(r: knuckle_r, center: [hinge_y, rim_z])
+    web = polygon([[body_w / 2 - 1 mm, rim_z], [hinge_y, rim_z], [hinge_y + diag, rim_z - diag], [body_w / 2, rim_z - 2 * diag - pin_off], [body_w / 2 - 1 mm, rim_z - 2 * diag - pin_off]])
+    bore = circle(d: pin_hole, center: [hinge_y, rim_z])
+    ear = knuckle + web - bore
+  }
+  hinge_ear = extrude(hinge_side, ear_t)
+  hinge_pair = repeat(hinge_ear, count: 2, by: [-2 * ear_in - ear_t, 0, 0])
+  hinge_left = mirror(hinge_ear + hinge_pair, across: yz)
+
+  // Catch ears. A screw threads through each, and the latch hooks under their ends.
+  sketch catch_side on yz(fit_x + latch_in) {
+    knuckle = circle(r: knuckle_r, center: [latch_y, catch_z])
+    web = polygon([[-body_w / 2 + 1 mm, catch_z + 3 mm], [-body_w / 2, catch_z + 3 mm], [latch_y, catch_z + knuckle_r], [latch_y - diag, catch_z - diag], [-body_w / 2, catch_z - 2 * diag - pin_off], [-body_w / 2 + 1 mm, catch_z - 2 * diag - pin_off]])
+    bore = circle(d: tap_hole, center: [latch_y, catch_z])
+    ear = knuckle + web - bore
+  }
+  catch_ear = extrude(catch_side, latch_ear)
+  catch_pair = repeat(catch_ear, count: 2, by: [-2 * latch_in - latch_ear, 0, 0])
+  catch_left = mirror(catch_ear + catch_pair, across: yz)
+
+  let head_x = fit_x + ear_in + ear_t
+  frame hinge = place(origin: [0, hinge_y, rim_z], z: [-1, 0, 0], x: [0, 0, 1])
+  frame hinge_screw_r = place(origin: [head_x, hinge_y, rim_z], z: [1, 0, 0], x: [0, 0, 1])
+  frame hinge_screw_l = place(origin: [-head_x, hinge_y, rim_z], z: [-1, 0, 0], x: [0, 0, 1])
+  let seat_out = fit_x + latch_in + latch_ear
+  let seat_in = fit_x - latch_in - latch_ear
+  frame catch_ro = place(origin: [seat_out, latch_y, catch_z], z: [1, 0, 0], x: [0, 0, 1])
+  frame catch_ri = place(origin: [seat_in, latch_y, catch_z], z: [-1, 0, 0], x: [0, 0, 1])
+  frame catch_lo = place(origin: [-seat_out, latch_y, catch_z], z: [-1, 0, 0], x: [0, 0, 1])
+  frame catch_li = place(origin: [-seat_in, latch_y, catch_z], z: [1, 0, 0], x: [0, 0, 1])
+  frame print_bed = place(tray.bottom, at: [0, 0])
+}
